@@ -1,0 +1,44 @@
+name: Build Android APK
+
+# For a repo that holds Mark-LVIII-mobile.zip at its top level: this unzips it, then builds the app.
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: unzip -q Mark-LVIII-mobile.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        working-directory: Mark-LVIII-main/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Mobile-apk
+          path: Mark-LVIII-main/android/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload the build report if it failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-report
+          path: Mark-LVIII-main/android/app/build/reports
+          if-no-files-found: ignore
